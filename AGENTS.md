@@ -1,4 +1,4 @@
-# 1. CLAUDE.md - h264nal Codebase Reference
+# 1. AGENTS.md - h264nal Codebase Reference
 
 > AI-friendly documentation for the h264nal project
 > Last updated: 2025-12-29
