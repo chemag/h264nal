@@ -41,7 +41,9 @@ class H264RtpParser {
     std::unique_ptr<struct H264RtpFuAParser::RtpFuAState> rtp_fua;
   };
 
-  // Unpack RBSP and parse RTP NAL Unit state from the supplied buffer.
+  // Unpack RBSP and parse RTP NAL Unit state from the supplied buffer. A
+  // STAP-A is not unpacked as a whole: each aggregated NAL unit is unpacked
+  // on its own (see H264RtpStapAParser::ParseRtpStapA()).
   static std::unique_ptr<RtpState> ParseRtp(
       const uint8_t* data, size_t length,
       struct H264BitstreamParserState* bitstream_parser_state) noexcept;

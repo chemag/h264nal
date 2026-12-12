@@ -21,13 +21,15 @@ namespace h264nal {
 // You can find it on this page:
 // https://tools.ietf.org/html/rfc6184#section-5.6
 
-// Unpack RBSP and parse RTP STAP-A state from the supplied buffer.
+// Parse RTP STAP-A state from the supplied buffer. Unlike the other
+// parsers, the buffer is not unpacked as a whole: the NALU sizes count the
+// escaped bytes of each aggregated NAL unit, so each NAL unit is unpacked
+// on its own.
 std::unique_ptr<H264RtpStapAParser::RtpStapAState>
 H264RtpStapAParser::ParseRtpStapA(
     const uint8_t* data, size_t length,
     struct H264BitstreamParserState* bitstream_parser_state) noexcept {
-  std::vector<uint8_t> unpacked_buffer = UnescapeRbsp(data, length);
-  BitBuffer bit_buffer(unpacked_buffer.data(), unpacked_buffer.size());
+  BitBuffer bit_buffer(data, length);
   return ParseRtpStapA(&bit_buffer, bitstream_parser_state);
 }
 
@@ -63,9 +65,22 @@ H264RtpStapAParser::ParseRtpStapA(
     }
     rtp_stapa->nal_unit_sizes.push_back(nalu_size);
 
+    // Each aggregation unit is parsed from its own buffer, and the main
+    // buffer is moved past it: the NAL unit payload parsers do not read
+    // whole NAL units (e.g. the slice data is not parsed), so the next
+    // aggregation unit cannot start where the parser stopped.
+    std::vector<uint8_t> nal_unit(nalu_size);
+    if (!bit_buffer->ReadBytes(nalu_size, nal_unit.data())) {
+      return nullptr;
+    }
+    std::vector<uint8_t> unpacked_nal_unit =
+        UnescapeRbsp(nal_unit.data(), nal_unit.size());
+    BitBuffer nal_unit_bit_buffer(unpacked_nal_unit.data(),
+                                  unpacked_nal_unit.size());
+
     // NALU header
     rtp_stapa->nal_unit_headers.push_back(
-        H264NalUnitHeaderParser::ParseNalUnitHeader(bit_buffer));
+        H264NalUnitHeaderParser::ParseNalUnitHeader(&nal_unit_bit_buffer));
     if (rtp_stapa->nal_unit_headers.back() == nullptr) {
 #ifdef FPRINT_ERRORS
       fprintf(stderr, "error: cannot ParseNalUnitHeader in rtp ap\n");
@@ -76,7 +91,7 @@ H264RtpStapAParser::ParseRtpStapA(
     // NALU payload
     rtp_stapa->nal_unit_payloads.push_back(
         H264NalUnitPayloadParser::ParseNalUnitPayload(
-            bit_buffer, *(rtp_stapa->nal_unit_headers.back()),
+            &nal_unit_bit_buffer, *(rtp_stapa->nal_unit_headers.back()),
             bitstream_parser_state));
     if (rtp_stapa->nal_unit_payloads.back() == nullptr) {
       return nullptr;

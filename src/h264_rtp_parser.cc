@@ -24,6 +24,14 @@ namespace h264nal {
 std::unique_ptr<H264RtpParser::RtpState> H264RtpParser::ParseRtp(
     const uint8_t* data, size_t length,
     struct H264BitstreamParserState* bitstream_parser_state) noexcept {
+  // a STAP-A is not unpacked as a whole (see
+  // H264RtpStapAParser::ParseRtpStapA())
+  NalUnitType nal_unit_type;
+  if (H264NalUnitHeaderParser::GetNalUnitType(data, length, nal_unit_type) &&
+      nal_unit_type == RTP_STAPA_NUT) {
+    BitBuffer bit_buffer(data, length);
+    return ParseRtp(&bit_buffer, bitstream_parser_state);
+  }
   std::vector<uint8_t> unpacked_buffer = UnescapeRbsp(data, length);
   BitBuffer bit_buffer(unpacked_buffer.data(), unpacked_buffer.size());
   return ParseRtp(&bit_buffer, bitstream_parser_state);
