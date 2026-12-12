@@ -4,13 +4,11 @@ By [Chema Gonzalez](https://github.com/chemag), 2021-07-21
 
 
 # 1. Rationale
-This document describes h264nal, a simpler H264 (aka AVC aka h.264 aka ISO/IEC 14496-10 - MPEG-4 Part 10, Advanced Video Coding) NAL (network abstraction layer) unit parser.
-
-Final goal it to create a binary that accepts a file in h264 Annex B format
-(.264) and dumps the contents of the parsed NALs.
-
-[h265nal](https://github.com/chemag/h265nal) is a similar project to parse
-H265 NAL units.
+Similar projects include [h265nal](https://github.com/chemag/h265nal),
+[h266nal](https://github.com/chemag/h266nal),
+[vp9hdr](https://github.com/chemag/vp9hdr),
+[av1obu](https://github.com/chemag/av1obu), and
+[av2obu](https://github.com/chemag/av2obu).
 
 
 # 2. Install Instructions
