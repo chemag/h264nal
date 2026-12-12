@@ -232,6 +232,38 @@ TEST_F(H264CommonZeroWidthReadTest, TestPeekAndReadZeroBits) {
   EXPECT_FALSE(bit_buffer.ReadBits(0, val32));
 }
 
+class H264CommonReadBytesTest : public ::testing::Test {
+ public:
+  H264CommonReadBytesTest() {}
+  ~H264CommonReadBytesTest() override {}
+};
+
+TEST_F(H264CommonReadBytesTest, TestReadBytes) {
+  const uint8_t buffer[] = {0x01, 0x02, 0x03, 0x04, 0x05};
+  BitBuffer bit_buffer(buffer, arraysize(buffer));
+
+  // byte-aligned read
+  uint8_t out[4] = {};
+  ASSERT_TRUE(bit_buffer.ReadBytes(2, out));
+  EXPECT_EQ(0x01, out[0]);
+  EXPECT_EQ(0x02, out[1]);
+  EXPECT_EQ(24u, bit_buffer.RemainingBitCount());
+
+  // unaligned read: the bytes start wherever the bit offset is
+  uint32_t val32 = 0;
+  ASSERT_TRUE(bit_buffer.ReadBits(4, val32));
+  ASSERT_TRUE(bit_buffer.ReadBytes(2, out));
+  EXPECT_EQ(0x30, out[0]);
+  EXPECT_EQ(0x40, out[1]);
+  EXPECT_EQ(4u, bit_buffer.RemainingBitCount());
+
+  // a read past the end fails
+  EXPECT_FALSE(bit_buffer.ReadBytes(1, out));
+
+  // a zero-length read succeeds and reads nothing
+  EXPECT_TRUE(bit_buffer.ReadBytes(0, out));
+}
+
 class H264CommonNaluChecksumTest : public ::testing::Test {
  public:
   H264CommonNaluChecksumTest() {}
