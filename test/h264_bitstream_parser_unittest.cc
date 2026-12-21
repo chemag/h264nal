@@ -13,6 +13,21 @@
 
 namespace h264nal {
 
+namespace {
+
+// The checksum bytes, as uint8_t, to compare them with ElementsAreArray() of
+// int literals. As a std::vector<char>, the literals above 0x7f were narrowed
+// to negative char values (an implicit int to char conversion that changes
+// the value, which UBSan reports in the fuzz build).
+std::vector<uint8_t> ChecksumBytes(
+    const std::shared_ptr<NaluChecksum>& checksum) {
+  const uint8_t* bytes =
+      reinterpret_cast<const uint8_t*>(checksum->GetChecksum());
+  return std::vector<uint8_t>(bytes, bytes + checksum->GetLength());
+}
+
+}  // namespace
+
 class H264BitstreamParserTest : public ::testing::Test {
  public:
   H264BitstreamParserTest() {}
@@ -65,11 +80,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601) {
   EXPECT_EQ(3, bitstream->nal_units[index]->nal_unit_header->nal_ref_idc);
   EXPECT_EQ(NalUnitType::SPS_NUT,
             bitstream->nal_units[index]->nal_unit_header->nal_unit_type);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xac, 0x71, 0x1c, 0xb4}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xac, 0x71, 0x1c, 0xb4}));
 
   // check the 2nd NAL unit
   index += 1;
@@ -78,11 +90,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601) {
   EXPECT_EQ(3, bitstream->nal_units[index]->nal_unit_header->nal_ref_idc);
   EXPECT_EQ(NalUnitType::PPS_NUT,
             bitstream->nal_units[index]->nal_unit_header->nal_unit_type);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x64, 0x6f, 0xbd, 0xfd}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x64, 0x6f, 0xbd, 0xfd}));
 
   // check the 3rd NAL unit
   index += 1;
@@ -91,11 +100,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601) {
   EXPECT_EQ(3, bitstream->nal_units[index]->nal_unit_header->nal_ref_idc);
   EXPECT_EQ(NalUnitType::CODED_SLICE_OF_IDR_PICTURE_NUT,
             bitstream->nal_units[index]->nal_unit_header->nal_unit_type);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x12, 0x27, 0x07, 0x3d}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x12, 0x27, 0x07, 0x3d}));
 
   // check the 4th NAL unit
   index += 1;
@@ -104,11 +110,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601) {
   EXPECT_EQ(2, bitstream->nal_units[index]->nal_unit_header->nal_ref_idc);
   EXPECT_EQ(NalUnitType::CODED_SLICE_OF_NON_IDR_PICTURE_NUT,
             bitstream->nal_units[index]->nal_unit_header->nal_unit_type);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xce, 0x5c, 0x77, 0xf2}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xce, 0x5c, 0x77, 0xf2}));
 }
 
 TEST_F(H264BitstreamParserTest, TestSampleBitstream601Alt) {
@@ -131,11 +134,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601Alt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(22, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xac, 0x71, 0x1c, 0xb4}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xac, 0x71, 0x1c, 0xb4}));
   index += 1;
   counter += length;
   // 2nd NAL unit
@@ -144,11 +144,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601Alt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(6, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x64, 0x6f, 0xbd, 0xfd}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x64, 0x6f, 0xbd, 0xfd}));
   index += 1;
   counter += length;
   // 3rd NAL unit
@@ -157,11 +154,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601Alt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(5, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0x12, 0x27, 0x07, 0x3d}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0x12, 0x27, 0x07, 0x3d}));
   index += 1;
   counter += length;
   // 4th NAL unit
@@ -170,11 +164,8 @@ TEST_F(H264BitstreamParserTest, TestSampleBitstream601Alt) {
   EXPECT_EQ(counter, bitstream->nal_units[index]->offset);
   EXPECT_EQ(length, bitstream->nal_units[index]->length);
   EXPECT_EQ(5, bitstream->nal_units[index]->parsed_length);
-  EXPECT_THAT(
-      std::vector<char>(bitstream->nal_units[index]->checksum->GetChecksum(),
-                        bitstream->nal_units[index]->checksum->GetChecksum() +
-                            bitstream->nal_units[index]->checksum->GetLength()),
-      ::testing::ElementsAreArray({0xce, 0x5c, 0x77, 0xf2}));
+  EXPECT_THAT(ChecksumBytes(bitstream->nal_units[index]->checksum),
+              ::testing::ElementsAreArray({0xce, 0x5c, 0x77, 0xf2}));
   // index += 1;
   // counter += length;
 }
